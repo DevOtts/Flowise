@@ -65,7 +65,12 @@ class LLMChain_Chains implements INode {
         const promptValues = prompt.promptValues as ICommonObject
 
         if (output === this.name) {
-            const chain = new LLMChain({ llm: model, prompt, verbose: process.env.DEBUG === 'true' ? true : false })
+            const chain = new LLMChain({
+                llm: model,
+                prompt,
+                outputParser: prompt.outputParser ?? undefined,
+                verbose: process.env.DEBUG === 'true' ? true : false
+            })
             return chain
         } else if (output === 'outputPrediction') {
             const chain = new LLMChain({ llm: model, prompt, verbose: process.env.DEBUG === 'true' ? true : false })
@@ -93,6 +98,7 @@ class LLMChain_Chains implements INode {
         console.log('\x1b[93m\x1b[1m\n*****FINAL RESULT*****\n\x1b[0m\x1b[0m')
         // eslint-disable-next-line no-console
         console.log(res)
+        console.log(typeof res)
         return res
     }
 }
@@ -116,16 +122,10 @@ const runPrediction = async (
      */
     const promptValues = handleEscapeCharacters(promptValuesRaw, true)
 
-    if (inputVariables.length === 1) {
-        if (isStreaming) {
-            const handler = new CustomChainHandler(socketIO, socketIOClientId)
-            const res = await chain.run(input, [loggerHandler, handler])
-            return res
-        } else {
-            const res = await chain.run(input, [loggerHandler])
-            return res
-        }
-    } else if (inputVariables.length > 1) {
+    console.log('LLMCHAIN inputVariables=', inputVariables)
+    console.log('LLMCHAIN promptValues=', promptValues)
+
+    if (inputVariables.length > 0) {
         let seen: string[] = []
 
         for (const variable of inputVariables) {
